@@ -1,0 +1,4 @@
+FROM quay.io/frrouting/frr:10.3.1
+RUN pip install --no-cache-dir python-fasthtml
+COPY status.py /status.py
+CMD ["python3", "/status.py"]

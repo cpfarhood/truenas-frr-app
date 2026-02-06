@@ -1,0 +1,141 @@
+groups:
+  - name: "Container Configuration"
+    description: "Configure the FRR container image"
+  - name: "BGP General Configuration"
+    description: "Basic BGP settings"
+  - name: "BGP Neighbors"
+    description: "Configure BGP Peers"
+  - name: "Advertised Networks"
+    description: "Networks to announce via BGP"
+  - name: "Advanced"
+    description: "Advanced FRR configuration options"
+
+questions:
+  # Container Config
+  - variable: image_repository
+    group: "Container Configuration"
+    label: "Image Repository"
+    schema:
+      type: string
+      default: "quay.io/frrouting/frr"
+  - variable: image_tag
+    group: "Container Configuration"
+    label: "Image Tag"
+    schema:
+      type: string
+      default: "10.3.1"
+
+  - variable: status_image_repository
+    group: "Container Configuration"
+    label: "Status Image Repository"
+    schema:
+      type: string
+      default: "git.farh.net/farhoodliquor/frr-status"
+  - variable: status_image_tag
+    group: "Container Configuration"
+    label: "Status Image Tag"
+    schema:
+      type: string
+      default: "latest"
+
+  - variable: web_port
+    group: "Container Configuration"
+    label: "Status Page Port"
+    schema:
+      type: int
+      default: 8085
+      min: 1024
+      max: 65535
+
+  # General BGP
+  - variable: BGP_AS
+    group: "BGP General Configuration"
+    label: "Local ASN"
+    description: "Autonomous System Number for this router"
+    schema:
+      type: int
+      required: true
+      min: 1
+      max: 4294967295
+      default: 65001
+  - variable: BGP_ROUTER_ID
+    group: "BGP General Configuration"
+    label: "Router ID"
+    description: "IPv4 Address to use as Router ID"
+    schema:
+      type: string
+      required: true
+      default: "192.168.1.1"
+      valid_cidr: false
+
+  # Neighbors
+  - variable: neighbors
+    group: "BGP Neighbors"
+    label: "BGP Neighbors"
+    schema:
+      type: list
+      default: []
+      items:
+        - variable: neighbor_entry
+          label: "Neighbor"
+          schema:
+            type: dict
+            attrs:
+              - variable: ip
+                label: "Neighbor IP"
+                schema:
+                  type: string
+                  required: true
+              - variable: asn
+                label: "Remote ASN"
+                schema:
+                  type: int
+                  required: true
+              - variable: description
+                label: "Description"
+                schema:
+                  type: string
+                  default: ""
+              - variable: password
+                label: "BGP Password"
+                schema:
+                  type: string
+                  default: ""
+                  private: true
+
+  # Networks
+  - variable: networks
+    group: "Advertised Networks"
+    label: "Networks"
+    schema:
+      type: list
+      default: []
+      items:
+        - variable: network_entry
+          label: "Network"
+          schema:
+            type: dict
+            attrs:
+              - variable: prefix
+                label: "Network Prefix"
+                description: "CIDR notation (e.g. 192.168.1.0/24)"
+                schema:
+                  type: string
+                  required: true
+
+  # Advanced
+  - variable: enable_bfd
+    group: "Advanced"
+    label: "Enable BFD"
+    description: "Enable Bidirectional Forwarding Detection for faster failure detection on BGP neighbors"
+    schema:
+      type: boolean
+      default: false
+
+  - variable: extra_config
+    group: "Advanced"
+    label: "Raw Config Append"
+    description: "Append raw FRR configuration to frr.conf"
+    schema:
+      type: string
+      default: ""

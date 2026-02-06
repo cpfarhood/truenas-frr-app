@@ -1,0 +1,43 @@
+services:
+  frr:
+    container_name: frr
+    image: ${image_repository}:${image_tag}
+    network_mode: "host"
+    privileged: true
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - frr_config:/etc/frr
+      - ./entrypoint.sh:/entrypoint.sh:ro
+      - frr_sockets:/var/run/frr
+    entrypoint: ["/entrypoint.sh"]
+    environment:
+      BGP_AS: "${BGP_AS}"
+      BGP_ROUTER_ID: "${BGP_ROUTER_ID}"
+      FRR_NEIGHBORS_JSON: "${neighbors}"
+      FRR_NETWORKS_JSON: "${networks}"
+      FRR_EXTRA_CONFIG: "${extra_config}"
+      ENABLE_BFD: "${enable_bfd}"
+
+    healthcheck:
+      test: ["CMD-SHELL", "vtysh -c 'show bgp summary' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frr-status:
+    container_name: frr-status
+    image: ${status_image_repository}:${status_image_tag}
+    network_mode: "host"
+    privileged: true
+    restart: unless-stopped
+    volumes:
+      - frr_sockets:/var/run/frr
+      - ./status.py:/status.py:ro
+    environment:
+      HTTP_PORT: "${web_port}"
+    entrypoint: ["python3", "/status.py"]
+
+volumes:
+  frr_config:
+  frr_sockets:
