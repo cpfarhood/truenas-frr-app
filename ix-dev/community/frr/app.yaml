@@ -1,0 +1,47 @@
+app_version: "10.3.1"
+capabilities:
+  - name: NET_ADMIN
+    description: FRR requires NET_ADMIN for BGP route management and BFD
+  - name: NET_RAW
+    description: FRR requires NET_RAW for BFD and raw socket operations
+  - name: SYS_ADMIN
+    description: FRR requires SYS_ADMIN for sysctl to enable IP forwarding
+categories:
+  - networking
+changelog_url: https://frrouting.org/release/
+date_added: "2025-01-01"
+description: Free Range Routing (FRR) BGP daemon with status dashboard for TrueNAS
+home: https://frrouting.org/
+host_mounts: []
+icon: https://raw.githubusercontent.com/FRRouting/frr/master/doc/images/frr-icon.svg
+keywords:
+  - bgp
+  - routing
+  - frr
+  - bfd
+  - network
+lib_version: 2.1.77
+lib_version_hash: 1837f8e69ae1adc313330c3b1c2615e9b4d03c5459d657a5898bae78090f8195
+maintainers:
+  - email: dev@farh.net
+    name: farhoodliquor
+    url: https://git.farh.net/farhoodliquor
+name: frr
+run_as_context:
+  - description: "Container [frr] runs as root (required for routing daemon and sysctl)."
+    gid: 0
+    group_name: root
+    uid: 0
+    user_name: root
+  - description: "Container [frr-status] runs as root (requires vtysh socket access)."
+    gid: 0
+    group_name: root
+    uid: 0
+    user_name: root
+screenshots: []
+sources:
+  - https://frrouting.org/
+  - https://quay.io/repository/frrouting/frr
+title: FRR (Free Range Routing)
+train: community
+version: 1.0.0

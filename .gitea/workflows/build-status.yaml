@@ -3,8 +3,8 @@ on:
   push:
     branches: [main]
     paths:
-      - frr/0.0.1/Dockerfile.status
-      - frr/0.0.1/status.py
+      - docker/status/Dockerfile.status
+      - docker/status/status.py
 
 jobs:
   build:
@@ -18,6 +18,6 @@ jobs:
           docker build \
             -t git.farh.net/farhoodliquor/frr-status:latest \
             -t "git.farh.net/farhoodliquor/frr-status:${GITHUB_SHA}" \
-            -f frr/0.0.1/Dockerfile.status frr/0.0.1/
+            -f docker/status/Dockerfile.status docker/status/
           docker push git.farh.net/farhoodliquor/frr-status:latest
           docker push "git.farh.net/farhoodliquor/frr-status:${GITHUB_SHA}"

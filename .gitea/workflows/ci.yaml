@@ -11,11 +11,10 @@ jobs:
 
       - name: Install tools
         run: |
-          apt-get update && apt-get install -y shellcheck python3-pip
+          apt-get update && apt-get install -y python3-pip
           pip install --break-system-packages yamllint
 
       - name: Yaml Lint
-        run: yamllint -d '{extends: default, rules: {line-length: disable, truthy: disable, document-start: disable}}' frr/
-
-      - name: ShellCheck
-        run: shellcheck frr/0.0.1/entrypoint.sh
+        run: |
+          find ix-dev/ -name '*.yaml' ! -path '*/templates/*' -print0 | \
+            xargs -0 yamllint -d '{extends: default, rules: {line-length: disable, truthy: disable, document-start: disable, comments-indentation: disable}}'

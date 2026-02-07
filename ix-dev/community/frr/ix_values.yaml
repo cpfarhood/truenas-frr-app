@@ -1,0 +1,14 @@
+images:
+  frr_image:
+    repository: quay.io/frrouting/frr
+    tag: "10.3.1"
+  status_image:
+    repository: git.farh.net/farhoodliquor/frr-status
+    tag: latest
+
+consts:
+  frr_container_name: frr
+  status_container_name: frr-status
+  frr_config_path: /etc/frr
+  frr_socket_path: /var/run/frr
+  socket_volume_name: frr-sockets

@@ -16,11 +16,11 @@ def BgpSummary():
     data = get_vtysh_json('show bgp summary json')
     if "error" in data:
         return Div(f"Error: {data['error']}", cls="error")
-    
+
     # Parse generic FRR BGP summary structure (ipv4 unicast default)
     # Note: Structure varies slightly by FRR version, simplistic parsing here
     peers = data.get('ipv4Unicast', {}).get('peers', {})
-    
+
     rows = []
     for peer_ip, info in peers.items():
         state = info.get('state', 'Unknown')

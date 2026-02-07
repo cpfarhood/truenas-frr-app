@@ -1,0 +1,25 @@
+resources:
+  limits:
+    cpus: 2.0
+    memory: 4096
+
+TZ: America/New_York
+
+frr:
+  bgp_as: 65001
+  router_id: "192.168.1.1"
+  neighbors:
+    - ip: "10.0.0.1"
+      asn: 65002
+      description: "test-peer"
+      password: ""
+  networks:
+    - prefix: "192.168.1.0/24"
+  enable_bfd: false
+  extra_config: ""
+  web_port: 8085
+
+network:
+  host_network: true
+
+labels: []

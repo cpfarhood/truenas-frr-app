@@ -1,0 +1,149 @@
+{# FRR (Free Range Routing) - TrueNAS App Template #}
+{# Two containers: frr (BGP daemon) + frr-status (FastHTML dashboard) #}
+
+{% set tpl = ix_lib.base.render.Render(values) %}
+
+{# ---- Shared socket volume for vtysh communication ---- #}
+{% set socket_vol = {
+  "type": "temporary",
+  "volume_config": {"volume_name": values.consts.socket_volume_name}
+} %}
+
+{# ---- Generate FRR daemons file content ---- #}
+{% set bfd_state = "yes" if values.frr.enable_bfd else "no" %}
+{% set daemons_content %}
+bgpd=yes
+ospfd=no
+ospf6d=no
+ripd=no
+ripngd=no
+isisd=no
+fabricd=no
+pimd=no
+ldpd=no
+nhrpd=no
+eigrp=no
+babeld=no
+sharpd=no
+pbrd=no
+bfdd={{ bfd_state }}
+vrrpd=no
+pathd=no
+{% endset %}
+
+{# ---- Generate frr.conf content ---- #}
+{% set frr_conf %}
+!
+frr version 10.3
+frr defaults traditional
+hostname truenas-frr
+log stdout
+no ipv6 forwarding
+!
+router bgp {{ values.frr.bgp_as }}
+ bgp router-id {{ values.frr.router_id }}
+ no bgp ebgp-requires-policy
+!
+{% for n in values.frr.neighbors %}
+{% if n.ip and n.asn %}
+ neighbor {{ n.ip }} remote-as {{ n.asn }}
+{% if n.description %}
+ neighbor {{ n.ip }} description {{ n.description }}
+{% endif %}
+{% if n.password %}
+ neighbor {{ n.ip }} password {{ n.password }}
+{% endif %}
+{% if values.frr.enable_bfd %}
+ neighbor {{ n.ip }} bfd
+{% endif %}
+{% endif %}
+{% endfor %}
+!
+ address-family ipv4 unicast
+{% for net in values.frr.networks %}
+{% if net.prefix %}
+  network {{ net.prefix }}
+{% endif %}
+{% endfor %}
+ exit-address-family
+{% if values.frr.extra_config %}
+!
+{{ values.frr.extra_config }}
+{% endif %}
+{% if values.frr.enable_bfd %}
+!
+bfd
+!
+{% endif %}
+{% endset %}
+
+{# ---- Generate entrypoint script ---- #}
+{% set entrypoint_script %}
+#!/bin/sh
+set -e
+
+# Enable IP Forwarding on the host (host network mode)
+sysctl -w net.ipv4.ip_forward=1
+
+# Fix ownership of injected config files
+chown frr:frr /etc/frr/daemons
+chown frr:frr /etc/frr/frr.conf
+
+# Graceful shutdown: trap SIGTERM/SIGINT and stop FRR cleanly
+# This sends BGP NOTIFICATION cease messages to peers
+shutdown() {
+    echo "Graceful shutdown: stopping FRR daemons..."
+    /usr/lib/frr/frrinit.sh stop
+    exit 0
+}
+trap shutdown TERM INT
+
+/usr/lib/frr/frrinit.sh start &
+wait "$!"
+{% endset %}
+
+{# ======== FRR Main Container ======== #}
+{% set frr = tpl.add_container(values.consts.frr_container_name, "frr_image") %}
+
+{% do frr.set_privileged(true) %}
+{% do frr.set_grace_period(30) %}
+
+{# Inject configuration files via Docker configs #}
+{% do frr.configs.add("entrypoint", entrypoint_script, "/entrypoint.sh", "0755") %}
+{% do frr.configs.add("frr_conf", frr_conf, values.consts.frr_config_path ~ "/frr.conf") %}
+{% do frr.configs.add("daemons", daemons_content, values.consts.frr_config_path ~ "/daemons") %}
+
+{# Custom entrypoint #}
+{% do frr.set_entrypoint(["/entrypoint.sh"]) %}
+
+{# Healthcheck: verify BGP daemon is responding #}
+{% do frr.healthcheck.set_custom_test(["CMD-SHELL", "vtysh -c 'show bgp summary' || exit 1"]) %}
+
+{# Mount shared FRR socket directory #}
+{% do frr.add_storage(values.consts.frr_socket_path, socket_vol) %}
+
+{# Mount host timezone (read-only) #}
+{% do frr.add_storage("/etc/localtime", {
+  "type": "host_path",
+  "read_only": true,
+  "host_path_config": {"path": "/etc/localtime", "create_host_path": false}
+}) %}
+
+{# ======== FRR Status Dashboard Container ======== #}
+{% set status = tpl.add_container(values.consts.status_container_name, "status_image") %}
+
+{% do status.set_privileged(true) %}
+
+{# Status dashboard port env var #}
+{% do status.environment.add_env("HTTP_PORT", values.frr.web_port) %}
+
+{# Custom entrypoint for status dashboard #}
+{% do status.set_entrypoint(["python3", "/status.py"]) %}
+
+{# Mount shared FRR socket directory (same volume as frr container) #}
+{% do status.add_storage(values.consts.frr_socket_path, socket_vol) %}
+
+{# Status container depends on FRR being healthy #}
+{% do status.depends.add_dependency(values.consts.frr_container_name, "service_healthy") %}
+
+{{ tpl.render() | tojson }}
